@@ -1,0 +1,82 @@
+{
+	"project": {
+		"id": "5b2c3f57-0c04-45a4-9f92-3a4bb1a5f001",
+		"name": "sample",
+		"rootPath": "C:\\work\\sample",
+		"gitBranch": "main",
+		"dirty": false
+	},
+	"agents": [
+		{
+			"id": "9f3f5d3c-6d0e-4b53-8f4f-6f2f8f9b2001",
+			"label": "Origin",
+			"role": "Lead agent",
+			"task": "Build the authentication service",
+			"status": "working",
+			"spawnMode": "root",
+			"runtime": "codex",
+			"approvalPolicy": "auto",
+			"model": "default",
+			"worktreePath": "C:\\work\\sample",
+			"branch": "main",
+			"coordinate": { "q": 0, "r": 0 },
+			"summary": "Agent is working…",
+			"contextItems": 5,
+			"createdAt": "2026-08-10T12:00:00+00:00",
+			"updatedAt": "2026-08-10T12:05:00+00:00"
+		},
+		{
+			"id": "b7c9e1aa-2f4d-45f6-9d38-1c2d3e4f5002",
+			"parentId": "9f3f5d3c-6d0e-4b53-8f4f-6f2f8f9b2001",
+			"label": "Node 02",
+			"role": "Review agent",
+			"task": "Review the session code",
+			"status": "waiting",
+			"spawnMode": "same_task",
+			"runtime": "claude-code",
+			"approvalPolicy": "guarded",
+			"model": "haiku",
+			"worktreePath": "C:\\viz-data\\worktrees\\p\\b7c9e1aa",
+			"branch": "viz/agent/b7c9e1aa",
+			"coordinate": { "q": 1, "r": 0 },
+			"summary": "Handoff capsule is ready.",
+			"contextItems": 8,
+			"createdAt": "2026-08-10T12:06:00+00:00",
+			"updatedAt": "2026-08-10T12:06:00+00:00"
+		}
+	],
+	"edges": [
+		{
+			"source": "9f3f5d3c-6d0e-4b53-8f4f-6f2f8f9b2001",
+			"target": "b7c9e1aa-2f4d-45f6-9d38-1c2d3e4f5002",
+			"mode": "same_task"
+		}
+	],
+	"claims": [
+		{
+			"id": "c1d2e3f4-a5b6-4788-9900-aabbccdd1003",
+			"agentId": "b7c9e1aa-2f4d-45f6-9d38-1c2d3e4f5002",
+			"pattern": "src/auth/**",
+			"kind": "write",
+			"expiresAt": "2026-08-10T13:06:00+00:00"
+		}
+	],
+	"messages": [
+		{
+			"id": "d4e5f6a7-b8c9-4a0b-8c1d-2e3f4a5b1004",
+			"agentId": "9f3f5d3c-6d0e-4b53-8f4f-6f2f8f9b2001",
+			"role": "user",
+			"body": "Build the authentication service",
+			"createdAt": "2026-08-10T12:00:00+00:00"
+		}
+	],
+	"metrics": {
+		"spawnedBranches": 1,
+		"completedBranches": 0,
+		"failedAgents": 0,
+		"collisionWarnings": 0,
+		"branchYield": 0.0,
+		"averageFlowSeconds": null
+	},
+	"lastSequence": 4
+}

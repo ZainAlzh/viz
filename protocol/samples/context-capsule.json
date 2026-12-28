@@ -1,0 +1,18 @@
+{
+	"id": "e5f6a7b8-c9d0-4e1f-a2b3-c4d5e6f70005",
+	"parentAgentId": "9f3f5d3c-6d0e-4b53-8f4f-6f2f8f9b2001",
+	"title": "Handoff from Origin",
+	"assignment": "Review the session code",
+	"summary": "Continue the parent’s work on “Review the session code”.",
+	"evidence": [
+		"Assignment: Review the session code",
+		"Repository: sample on main at 1a2b3c4d5e6f"
+	],
+	"neighboringWork": [
+		"Origin (working) — Build the authentication service"
+	],
+	"risks": [
+		"Other agents are active. Read the live relay map again before expanding file scope."
+	],
+	"tokenEstimate": 96
+}

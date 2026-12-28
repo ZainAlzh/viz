@@ -1,0 +1,384 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://viz.local/protocol/v1.json",
+	"title": "Viz Relay Protocol v1",
+	"type": "object",
+	"x-viz-version": 1,
+	"x-viz-methods": {
+		"health": { "params": null, "result": "#/$defs/healthResult" },
+		"project.open": { "params": "#/$defs/openProjectParams", "result": "#/$defs/openProjectResult" },
+		"graph.get": { "params": "#/$defs/projectIdParams", "result": "#/$defs/graphSnapshot" },
+		"agent.spawn": { "params": "#/$defs/spawnAgentParams", "result": "#/$defs/agent" },
+		"agent.send": { "params": "#/$defs/sendAgentParams", "result": "#/$defs/agent" },
+		"agent.stop": { "params": "#/$defs/agentIdParams", "result": "#/$defs/agent" },
+		"capsule.preview": { "params": "#/$defs/capsulePreviewParams", "result": "#/$defs/contextCapsule" },
+		"capsule.get": { "params": "#/$defs/capsuleGetParams", "result": "#/$defs/capsuleState" },
+		"relay.sync": { "params": "#/$defs/relaySyncParams", "result": "#/$defs/relaySyncResult" },
+		"claim.list": { "params": "#/$defs/projectIdParams", "result": "#/$defs/claimList" },
+		"merge.list": { "params": "#/$defs/projectIdParams", "result": "#/$defs/mergeCandidates" },
+		"merge.accept": { "params": "#/$defs/mergeParams", "result": "#/$defs/looseObject" },
+		"merge.discard": { "params": "#/$defs/mergeParams", "result": "#/$defs/looseObject" },
+		"mcp.status": { "params": "#/$defs/mcpStatusParams", "result": "#/$defs/looseObject" },
+		"mcp.claim": { "params": "#/$defs/mcpClaimParams", "result": "#/$defs/looseObject" },
+		"mcp.post": { "params": "#/$defs/mcpPostParams", "result": "#/$defs/looseObject" },
+		"daemon.shutdown": { "params": null, "result": "#/$defs/looseObject" }
+	},
+	"x-viz-notifications": {
+		"relay.event": { "params": "#/$defs/relayEventNotification" }
+	},
+	"$defs": {
+		"agentStatus": {
+			"type": "string",
+			"enum": ["waiting", "starting", "working", "blocked", "review", "complete", "stopped", "failed"]
+		},
+		"spawnMode": {
+			"type": "string",
+			"enum": ["root", "new_task", "same_task"]
+		},
+		"runtimeId": {
+			"type": "string",
+			"minLength": 1,
+			"description": "Open runtime identifier. Known adapters: codex, claude-code, gemini, stdio ('acp' is a legacy alias of stdio). Unknown ids are valid on the wire; the daemon rejects them at spawn time when no adapter is registered.",
+			"x-viz-known": ["codex", "claude-code", "gemini", "stdio", "acp"]
+		},
+		"approvalPolicy": {
+			"type": "string",
+			"enum": ["auto", "guarded", "read_only"]
+		},
+		"hexCoordinate": {
+			"type": "object",
+			"required": ["q", "r"],
+			"properties": {
+				"q": { "type": "integer" },
+				"r": { "type": "integer" }
+			},
+			"additionalProperties": false
+		},
+		"project": {
+			"type": "object",
+			"required": ["id", "name", "rootPath", "gitBranch", "dirty"],
+			"properties": {
+				"id": { "type": "string", "format": "uuid" },
+				"name": { "type": "string" },
+				"rootPath": { "type": "string" },
+				"gitBranch": { "type": "string" },
+				"dirty": { "type": "boolean" }
+			},
+			"additionalProperties": false
+		},
+		"agent": {
+			"type": "object",
+			"required": ["id", "label", "role", "task", "status", "spawnMode", "runtime", "approvalPolicy", "model", "worktreePath", "coordinate", "summary", "contextItems", "createdAt", "updatedAt"],
+			"properties": {
+				"id": { "type": "string", "format": "uuid" },
+				"parentId": { "type": "string", "format": "uuid" },
+				"label": { "type": "string" },
+				"role": { "type": "string" },
+				"task": { "type": "string" },
+				"status": { "$ref": "#/$defs/agentStatus" },
+				"spawnMode": { "$ref": "#/$defs/spawnMode" },
+				"runtime": { "$ref": "#/$defs/runtimeId" },
+				"approvalPolicy": { "$ref": "#/$defs/approvalPolicy" },
+				"model": { "type": "string" },
+				"worktreePath": { "type": "string" },
+				"branch": { "type": "string" },
+				"coordinate": { "$ref": "#/$defs/hexCoordinate" },
+				"summary": { "type": "string" },
+				"contextItems": { "type": "integer", "minimum": 0 },
+				"capsuleId": { "type": "string", "format": "uuid" },
+				"mergeStatus": { "type": "string", "enum": ["merged", "discarded"] },
+				"createdAt": { "type": "string", "format": "date-time" },
+				"updatedAt": { "type": "string", "format": "date-time" }
+			},
+			"additionalProperties": false
+		},
+		"edge": {
+			"type": "object",
+			"required": ["source", "target", "mode"],
+			"properties": {
+				"source": { "type": "string", "format": "uuid" },
+				"target": { "type": "string", "format": "uuid" },
+				"mode": { "$ref": "#/$defs/spawnMode" }
+			},
+			"additionalProperties": false
+		},
+		"claim": {
+			"type": "object",
+			"required": ["id", "agentId", "pattern", "kind", "expiresAt"],
+			"properties": {
+				"id": { "type": "string", "format": "uuid" },
+				"agentId": { "type": "string", "format": "uuid" },
+				"pattern": { "type": "string" },
+				"kind": { "type": "string", "enum": ["read", "write"] },
+				"expiresAt": { "type": "string", "format": "date-time" }
+			},
+			"additionalProperties": false
+		},
+		"message": {
+			"type": "object",
+			"required": ["id", "agentId", "role", "body", "createdAt"],
+			"properties": {
+				"id": { "type": "string", "format": "uuid" },
+				"agentId": { "type": "string", "format": "uuid" },
+				"role": { "type": "string", "enum": ["user", "assistant", "system", "tool"] },
+				"body": { "type": "string" },
+				"createdAt": { "type": "string", "format": "date-time" }
+			},
+			"additionalProperties": false
+		},
+		"relayEvent": {
+			"type": "object",
+			"required": ["sequence", "projectId", "kind", "payload", "createdAt"],
+			"properties": {
+				"sequence": { "type": "integer", "minimum": 1 },
+				"projectId": { "type": "string", "format": "uuid" },
+				"kind": { "type": "string" },
+				"payload": {},
+				"createdAt": { "type": "string", "format": "date-time" }
+			},
+			"additionalProperties": false
+		},
+		"projectMetrics": {
+			"type": "object",
+			"required": ["spawnedBranches", "completedBranches", "failedAgents", "collisionWarnings", "branchYield"],
+			"properties": {
+				"spawnedBranches": { "type": "integer", "minimum": 0 },
+				"completedBranches": { "type": "integer", "minimum": 0 },
+				"failedAgents": { "type": "integer", "minimum": 0 },
+				"collisionWarnings": { "type": "integer", "minimum": 0 },
+				"branchYield": { "type": "number", "minimum": 0, "maximum": 1 },
+				"averageFlowSeconds": { "type": ["number", "null"], "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"graphSnapshot": {
+			"type": "object",
+			"required": ["project", "agents", "edges", "claims", "messages", "metrics", "lastSequence"],
+			"properties": {
+				"project": { "$ref": "#/$defs/project" },
+				"agents": { "type": "array", "items": { "$ref": "#/$defs/agent" } },
+				"edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+				"claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } },
+				"messages": { "type": "array", "items": { "$ref": "#/$defs/message" } },
+				"metrics": { "$ref": "#/$defs/projectMetrics" },
+				"lastSequence": { "type": "integer", "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"contextCapsule": {
+			"type": "object",
+			"required": ["id", "parentAgentId", "title", "assignment", "summary", "evidence", "neighboringWork", "risks", "tokenEstimate"],
+			"properties": {
+				"id": { "type": "string", "format": "uuid" },
+				"parentAgentId": { "type": "string", "format": "uuid" },
+				"title": { "type": "string" },
+				"assignment": { "type": "string" },
+				"summary": { "type": "string" },
+				"evidence": { "type": "array", "items": { "type": "string" } },
+				"neighboringWork": { "type": "array", "items": { "type": "string" } },
+				"risks": { "type": "array", "items": { "type": "string" } },
+				"tokenEstimate": { "type": "integer", "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"capsuleState": {
+			"type": "object",
+			"required": ["capsuleId", "body", "distillStatus"],
+			"properties": {
+				"capsuleId": { "type": "string", "format": "uuid" },
+				"body": { "$ref": "#/$defs/contextCapsule" },
+				"distilled": {
+					"type": ["object", "null"],
+					"properties": { "brief": { "type": "string" } }
+				},
+				"distillStatus": { "type": "string", "enum": ["none", "pending", "ready", "failed"] }
+			},
+			"additionalProperties": false
+		},
+		"healthResult": {
+			"type": "object",
+			"required": ["version", "databasePath", "codexExecutable", "maxActive"],
+			"properties": {
+				"version": { "type": "string" },
+				"databasePath": { "type": "string" },
+				"codexExecutable": { "type": "string" },
+				"maxActive": { "type": "integer", "minimum": 1 }
+			},
+			"additionalProperties": false
+		},
+		"openProjectParams": {
+			"type": "object",
+			"required": ["rootPath"],
+			"properties": { "rootPath": { "type": "string" } },
+			"additionalProperties": false
+		},
+		"openProjectResult": {
+			"type": "object",
+			"required": ["project"],
+			"properties": { "project": { "$ref": "#/$defs/project" } },
+			"additionalProperties": false
+		},
+		"projectIdParams": {
+			"type": "object",
+			"required": ["projectId"],
+			"properties": { "projectId": { "type": "string", "format": "uuid" } },
+			"additionalProperties": false
+		},
+		"agentIdParams": {
+			"type": "object",
+			"required": ["projectId", "agentId"],
+			"properties": {
+				"projectId": { "type": "string", "format": "uuid" },
+				"agentId": { "type": "string", "format": "uuid" }
+			},
+			"additionalProperties": false
+		},
+		"spawnAgentParams": {
+			"type": "object",
+			"required": ["projectId", "parentId", "direction", "mode", "task", "role", "runtime", "model", "writable"],
+			"properties": {
+				"projectId": { "type": "string", "format": "uuid" },
+				"parentId": { "type": "string", "format": "uuid" },
+				"direction": { "type": "integer", "minimum": 0, "maximum": 5 },
+				"mode": { "type": "string", "enum": ["new_task", "same_task"] },
+				"task": { "type": "string", "minLength": 1 },
+				"role": { "type": "string" },
+				"runtime": { "$ref": "#/$defs/runtimeId" },
+				"approvalPolicy": { "$ref": "#/$defs/approvalPolicy" },
+				"model": { "type": "string" },
+				"writable": { "type": "boolean" },
+				"claims": { "type": "array", "items": { "type": "string" } }
+			},
+			"additionalProperties": false
+		},
+		"sendAgentParams": {
+			"type": "object",
+			"required": ["projectId", "agentId", "prompt"],
+			"properties": {
+				"projectId": { "type": "string", "format": "uuid" },
+				"agentId": { "type": "string", "format": "uuid" },
+				"prompt": { "type": "string", "minLength": 1 }
+			},
+			"additionalProperties": false
+		},
+		"capsulePreviewParams": {
+			"type": "object",
+			"required": ["projectId", "parentId"],
+			"properties": {
+				"projectId": { "type": "string", "format": "uuid" },
+				"parentId": { "type": "string", "format": "uuid" },
+				"assignment": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"capsuleGetParams": {
+			"type": "object",
+			"required": ["capsuleId"],
+			"properties": { "capsuleId": { "type": "string", "format": "uuid" } },
+			"additionalProperties": false
+		},
+		"relaySyncParams": {
+			"type": "object",
+			"required": ["projectId"],
+			"properties": {
+				"projectId": { "type": "string", "format": "uuid" },
+				"afterSequence": { "type": "integer", "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"relaySyncResult": {
+			"type": "object",
+			"required": ["events", "lastSequence"],
+			"properties": {
+				"events": { "type": "array", "items": { "$ref": "#/$defs/relayEvent" } },
+				"lastSequence": { "type": "integer", "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"claimList": {
+			"type": "object",
+			"required": ["claims"],
+			"properties": {
+				"claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } }
+			},
+			"additionalProperties": false
+		},
+		"mergeParams": {
+			"type": "object",
+			"required": ["projectId", "agentId"],
+			"properties": {
+				"projectId": { "type": "string", "format": "uuid" },
+				"agentId": { "type": "string", "format": "uuid" }
+			},
+			"additionalProperties": false
+		},
+		"mergeCandidates": {
+			"type": "object",
+			"required": ["candidates"],
+			"properties": {
+				"candidates": {
+					"type": "array",
+					"items": {
+						"type": "object",
+						"required": ["agentId", "label", "task", "branch", "ahead", "behind", "changedFiles"],
+						"properties": {
+							"agentId": { "type": "string", "format": "uuid" },
+							"label": { "type": "string" },
+							"task": { "type": "string" },
+							"branch": { "type": "string" },
+							"ahead": { "type": "integer" },
+							"behind": { "type": "integer" },
+							"changedFiles": { "type": "array", "items": { "type": "string" } }
+						},
+						"additionalProperties": false
+					}
+				}
+			},
+			"additionalProperties": false
+		},
+		"mcpStatusParams": {
+			"type": "object",
+			"required": ["agentId", "token"],
+			"properties": {
+				"agentId": { "type": "string", "format": "uuid" },
+				"token": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"mcpClaimParams": {
+			"type": "object",
+			"required": ["agentId", "token", "action"],
+			"properties": {
+				"agentId": { "type": "string", "format": "uuid" },
+				"token": { "type": "string" },
+				"action": { "type": "string", "enum": ["take", "release"] },
+				"patterns": { "type": "array", "items": { "type": "string" } }
+			},
+			"additionalProperties": false
+		},
+		"mcpPostParams": {
+			"type": "object",
+			"required": ["agentId", "token", "kind", "message"],
+			"properties": {
+				"agentId": { "type": "string", "format": "uuid" },
+				"token": { "type": "string" },
+				"kind": { "type": "string", "enum": ["progress", "blocked", "question"] },
+				"message": { "type": "string" }
+			},
+			"additionalProperties": false
+		},
+		"relayEventNotification": {
+			"type": "object",
+			"required": ["projectId", "lastSequence"],
+			"properties": {
+				"projectId": { "type": "string", "format": "uuid" },
+				"lastSequence": { "type": "integer", "minimum": 0 }
+			},
+			"additionalProperties": false
+		},
+		"looseObject": {
+			"type": "object",
+			"description": "Method-specific ad-hoc result; see the daemon implementation."
+		}
+	}
+}

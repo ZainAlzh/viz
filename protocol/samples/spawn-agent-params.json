@@ -1,0 +1,13 @@
+{
+	"projectId": "5b2c3f57-0c04-45a4-9f92-3a4bb1a5f001",
+	"parentId": "9f3f5d3c-6d0e-4b53-8f4f-6f2f8f9b2001",
+	"direction": 1,
+	"mode": "same_task",
+	"task": "Review the session code",
+	"role": "Review agent",
+	"runtime": "claude-code",
+	"approvalPolicy": "guarded",
+	"model": "haiku",
+	"writable": true,
+	"claims": ["src/auth/**"]
+}

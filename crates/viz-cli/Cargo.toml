@@ -1,0 +1,24 @@
+[package]
+name = "viz-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "viz"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+directories.workspace = true
+interprocess.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+viz-core = { path = "../viz-core" }
+
+[dev-dependencies]
+tempfile = "3.23"

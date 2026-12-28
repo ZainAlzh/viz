@@ -1,0 +1,10 @@
+{
+	"sequence": 4,
+	"projectId": "5b2c3f57-0c04-45a4-9f92-3a4bb1a5f001",
+	"kind": "agent.spawned",
+	"payload": {
+		"agentId": "b7c9e1aa-2f4d-45f6-9d38-1c2d3e4f5002",
+		"capsuleId": "e5f6a7b8-c9d0-4e1f-a2b3-c4d5e6f70005"
+	},
+	"createdAt": "2026-08-10T12:06:00+00:00"
+}
