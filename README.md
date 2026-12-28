@@ -1,6 +1,12 @@
 # viz
 
-A headless Rust control plane for supervising concurrent coding agents (`Claude Code`, `Codex`, `Gemini`, or generic stdio runtimes) across isolated git worktrees, file-claim leases, and a shared SQLite state machine.
+A headless Rust control plane for supervising concurrent coding agents (`Claude Code`, `Codex`, `Gemini`, or generic stdio runtimes) across isolated git worktrees, file-claim leases, and a shared SQLite state machine. Companion to [`local-code-grounding`](https://github.com/ZainAlzh/local-code-grounding) in my local multi-agent stack ([github.com/ZainAlzh](https://github.com/ZainAlzh)).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/control-plane-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="assets/control-plane-light.png">
+  <img alt="viz headless multi-agent control plane architecture showing CLI, per-turn MCP proxy, JSON-RPC 2.0 socket bus, SQLite WAL daemon, and four supervised subsystems" src="assets/control-plane-dark.png">
+</picture>
 
 ## Why I built this
 
